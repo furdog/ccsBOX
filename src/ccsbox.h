@@ -41,7 +41,7 @@ void ccsbox_init(struct ccsbox *self)
 	fci_init(&self->foccci);
 
 	/* TEST PURPOSES ONLY */
-	self->filter_bcb_messages = true;
+	/* self->filter_bcb_messages = true; */
 }
 
 bool ccsbox_frame_is_filtered(struct ccsbox	       *self,
@@ -51,10 +51,8 @@ bool ccsbox_frame_is_filtered(struct ccsbox	       *self,
 
 	if (!self->filter_bcb_messages) {
 		filtered = false;
-	} else if (((frame->len == 4) && (frame->id == 0x1C7)) ||
-		   ((frame->len == 7) && (frame->id == 0x428)) ||
-		   ((frame->len == 8) && (frame->id == 0x429)) ||
-		   ((frame->len == 8) && (frame->id == 0x4F7))) {
+	} else if ((frame->id == 0x1C7) || (frame->id == 0x428) ||
+		   (frame->id == 0x429) || (frame->id == 0x4F7)) {
 		filtered = true;
 	}
 
