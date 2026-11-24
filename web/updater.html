@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Оновлення Прошивки @ENV:TARGET_NAME (Вбудована Прошивка)</title>
+    <title>Оновлення Прошивки @ENV:PROJECT (Вбудована Прошивка)</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -66,21 +66,21 @@
 </head>
 <body>
     <div class="container">
-        <h1>Оновлення Прошивки @ENV:TARGET_NAME</h1>
+        <h1>Оновлення Прошивки @ENV:PROJECT</h1>
         <p>
             Ця сторінка містить вбудовану прошивку для вашого пристрою. <br>
-            Переконайтесь, що ви підключені до точки доступу @ENV:TARGET_NAME, перш ніж натискати "Завантажити Прошивку".
+            Переконайтесь, що ви підключені до точки доступу @ENV:PROJECT, перш ніж натискати "Завантажити Прошивку".
         </p>
 
         <p>
-	    Тип пристрою: @ENV:TARGET <br>
-            Версія прошивки: @ENV:GIT_REPO_VERSION
+	    Тип пристрою: @ENV:HARDWARE <br>
+            Версія прошивки: @ENV:DEVICE_ID
         </p>
 
         <button id="updateBtn">Завантажити Прошивку</button>
         <p id="status">Готово до оновлення.</p>
         <p style="font-size: 0.8em; color: #999;">
-            Після успішного завантаження пристрій @ENV:TARGET_NAME перезавантажиться. Будь ласка, зачекайте.
+            Після успішного завантаження пристрій @ENV:PROJECT перезавантажиться. Будь ласка, зачекайте.
         </p>
     </div>
 
@@ -98,7 +98,7 @@
         // Зазвичай для ESP OTA це 'firmware.bin', навіть якщо ви надсилаєте ZIP
         // і ESP його розпаковує (що є рідкісним для стандартних OTA).
         // Якщо ви надсилаєте ZIP, і ваш ESP розрахований на ZIP, змініть на 'firmware.zip'.
-        const FILENAME = "firmware.bin"; 
+        const FILENAME = "firmware.bin";
         // ===================================================
 
         const updateBtn = document.getElementById('updateBtn');
@@ -131,7 +131,7 @@
                 // Створення FormData, яке імітує відправку файлу з форми
                 const formData = new FormData();
                 // 'file' - це назва поля, яку зазвичай очікує WebUpdater на ESP32/ESP8266
-                formData.append('file', blob, FILENAME); 
+                formData.append('file', blob, FILENAME);
 
                 statusDiv.textContent = 'Завантаження прошивки... Це може зайняти деякий час.';
 
@@ -146,7 +146,7 @@
                 if (response.ok) {
                     statusDiv.textContent = 'Прошивка успішно завантажена';
                     statusDiv.className = 'status-success';
-                    
+
                     // --- Додано для деактивації кнопки та зміни кольору фону ---
                     document.body.style.backgroundColor = '#227722'; // Змінює колір фону на світло-зелений
                     updateBtn.disabled = true; // Деактивує кнопку
@@ -158,7 +158,7 @@
                     updateBtn.disabled = false;
                 }
             } catch (error) {
-                statusDiv.textContent = `Помилка мережі/обробки: ${error.message}. Переконайтесь, що ви підключені до @ENV:TARGET_NAME.`;
+                statusDiv.textContent = `Помилка мережі/обробки: ${error.message}. Переконайтесь, що ви підключені до @ENV:PROJECT.`;
                 statusDiv.className = 'status-error';
                 updateBtn.disabled = false;
             }
