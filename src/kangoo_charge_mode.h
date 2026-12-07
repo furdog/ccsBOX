@@ -17,6 +17,8 @@
 
 #include "generic_can_frame.h"
 
+#define KANGOO_CHARGE_MODE_MAX_FRAMES 5U
+
 /******************************************************************************
  * CLASS
  *****************************************************************************/
@@ -42,7 +44,7 @@ enum kangoo_charge_mode_event {
 struct kangoo_charge_mode {
 	enum kangoo_charge_mode_state _state;
 
-	struct generic_can_frame _frames[4];
+	struct generic_can_frame _frames[KANGOO_CHARGE_MODE_MAX_FRAMES];
 	int8_t			 _frame_counter;
 
 	uint32_t _timer_10ms;
@@ -90,21 +92,27 @@ void kangoo_charge_mode_init(struct kangoo_charge_mode *self)
 	self->_timer_ms	   = 0U;
 }
 
+static const struct generic_can_frame
+    kangoo_charge_mode_init_frames[KANGOO_CHARGE_MODE_MAX_FRAMES] = {
+	{0x1C7, 4, {0xAA, 0x20, 0x00, 0x00, /* */ 0x00, 0x00, 0x00, 0x00}},
+	{0x428, 7, {0x00, 0x00, 0x00, 0x00, 0x20, 0x00, 0x80 /* */, 0x00}},
+	{0x429, 8, {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x3F, 0x3F, 0xFF}},
+	{0x4F7, 8, {0x00, 0x00, 0x28, 0x00, 0x90, 0x00, 0x00, 0x00}},
+
+	/* Introduced in new vehicles */
+	{0x42F,
+	 6,
+	 {0x00, 0x20 /**< 0x26 - cable blinks on dash */, 0x00, 0x08, 0x20,
+	  0x00}}};
+
 void kangoo_charge_mode_start(struct kangoo_charge_mode *self)
 {
-	struct generic_can_frame msg_init[4] = {
-	    {0x1C7, 4, {0xAA, 0x20, 0x00, 0x00, /* */ 0x00, 0x00, 0x00, 0x00}},
-	    {0x428, 7, {0x00, 0x00, 0x00, 0x00, 0x20, 0x00, 0x80 /* */, 0x00}},
-	    {0x429, 8,	     {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x3F, 0x3F, 0xFF}},
-	    {0x4F7, 8,	     {0x00, 0x00, 0x28, 0x00, 0x90, 0x00, 0x00, 0x00}}
-	};
-
+	uint8_t iter;
 	self->_state = KANGOO_CHARGE_MODE_STATE_START;
 
-	self->_frames[0] = msg_init[0];
-	self->_frames[1] = msg_init[1];
-	self->_frames[2] = msg_init[2];
-	self->_frames[3] = msg_init[3];
+	for (iter = 0; iter < KANGOO_CHARGE_MODE_MAX_FRAMES; iter++) {
+		self->_frames[iter] = kangoo_charge_mode_init_frames[iter];
+	}
 
 	self->_timer_10ms  = 10U;
 	self->_timer_100ms = 100U;
@@ -139,9 +147,9 @@ kangoo_charge_mode_get_can_frame(struct kangoo_charge_mode *self)
 {
 	struct generic_can_frame *frame = NULL;
 
-	if (self->_frame_counter > -1) {
-		frame = &self->_frames[self->_frame_counter];
+	if (self->_frame_counter > 0) {
 		self->_frame_counter--;
+		frame = &self->_frames[self->_frame_counter];
 	}
 
 	return frame;
@@ -230,15 +238,15 @@ kangoo_charge_mode_update(struct kangoo_charge_mode *self,
 		self->_timer_10ms = 0U;
 
 		/* We should not interfere if other messages are set */
-		if (self->_frame_counter < 0) {
-			self->_frame_counter = 0;
+		if (self->_frame_counter <= 0) {
+			self->_frame_counter = 1;
 		}
 	}
 
 	/* Set all messages every 100ms. */
 	if (self->_timer_100ms >= 100U) {
 		self->_timer_100ms   = 0U;
-		self->_frame_counter = 3;
+		self->_frame_counter = KANGOO_CHARGE_MODE_MAX_FRAMES;
 	}
 
 	return event;

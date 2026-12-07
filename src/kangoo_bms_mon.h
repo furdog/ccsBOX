@@ -33,6 +33,7 @@ struct kangoo_bms_mon {
 	float _soc_PCT;
 	float _max_input_kwt;
 	float _temp_C;
+	bool  _ignition_key;
 
 	float _min_cell_V;
 	float _max_cell_V;
@@ -54,6 +55,7 @@ void kangoo_bms_mon_init(struct kangoo_bms_mon *self)
 	self->_soc_PCT	     = 0.0;
 	self->_max_input_kwt = 0.0;
 	self->_temp_C	     = 0.0;
+	self->_ignition_key  = false;
 
 	self->_timer_ms = 0;
 }
@@ -105,6 +107,12 @@ void kangoo_bms_mon_put_input_frame(struct kangoo_bms_mon    *self,
 		    100.0;
 
 		self->_data_received = true;
+		break;
+
+	case 0x426:
+		/* Not entirely related to ignition, but also has something
+		 * to do with charging, (TODO research). */
+		self->_ignition_key = ((frame->data[1] & 0x60) > 0);
 		break;
 
 	default:
@@ -160,6 +168,11 @@ float kangoo_bms_get_min_cell_V(struct kangoo_bms_mon *self)
 float kangoo_bms_get_max_cell_V(struct kangoo_bms_mon *self)
 {
 	return self->_max_cell_V;
+}
+
+float kangoo_evc_ignition_is_on(struct kangoo_bms_mon *self)
+{
+	return self->_ignition_key;
 }
 
 enum kangoo_bms_mon_event kangoo_bms_mon_update(struct kangoo_bms_mon *self,

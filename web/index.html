@@ -746,9 +746,86 @@ const NETVAR_WIFI_STOP	    = 3;
 const NETVAR_DUMP_STATE     = 4;
 const NETVAR_CPU_RESET      = 5;
 const NETVAR_LIMIT_TEMP_C   = 6;
+const NETVAR_STATUS         = 7;
 
 l = container_create(document.body);
 l.set_direction('v');
+
+const status = pane_create(l);
+status.text.set_text("Статус");
+status.content.set_direction('v');
+status.t2 = text_create(status.content);
+status.t1 = text_create(status.content);
+status.gap = text_create(status.content);
+status.t3 = text_create(status.content);
+status.t4 = text_create(status.content);
+status.gap = text_create(status.content);
+status.t5 = text_create(status.content);
+status.t6 = text_create(status.content);
+status.gap = text_create(status.content);
+status.t7 = text_create(status.content);
+
+net.listen(NETVAR_STATUS, status, function(data) {
+	const [stop_reason, ccsbox_state, bms_volt, bms_cur, evse_volt,
+	       evse_cur, pev_state] = data;
+
+	let ccsbox_state_str = "";
+	switch (parseInt(ccsbox_state)) {
+		default:
+		case 0: ccsbox_state_str = "очікування плуга"; break;
+		case 1: ccsbox_state_str = "заряджання"; break;
+		case 2: ccsbox_state_str = "зупинка"; break;
+	}
+
+	status.t2.set_text("Стан CCSBox адаптера: " + ccsbox_state_str);
+
+	let stop_reason_str = "";
+	switch (parseInt(stop_reason)) {
+		default:
+		case 0: stop_reason_str = "відсутня"; break;
+		case 1: stop_reason_str = "аварійна ситуація або авто заснуло"; break;
+		case 2: stop_reason_str = "перевищення допустимої напруги"; break;
+		case 3: stop_reason_str = "батарея повністю заряджена"; break;
+		case 4: stop_reason_str = "контактор відкрився"; break;
+		case 5: stop_reason_str = "станція досягла порогової напруги"; break;
+		case 6: stop_reason_str = "станція зупинила заряджання"; break;
+	}
+	status.t1.set_text("Причина завершення: " + stop_reason_str);
+
+	status.t3.set_text("Напруга яку каже BMS: " + bms_volt + "V");
+	status.t4.set_text("Струм який каже BMS: " + bms_cur + "A");
+	status.t5.set_text("Напруга яку каже станція: " + evse_volt + "V");
+	status.t6.set_text("Струм який каже станція: " + evse_cur + "A");
+
+	let pev_state_str = "";
+	switch (parseInt(pev_state)) {
+		default:
+		case 0: pev_state_str = "FCI_PEV_STATE_OFF"; break;
+		case 1: pev_state_str = "FCI_PEV_STATE_CONNECTING"; break;
+		case 2: pev_state_str = "FCI_PEV_STATE_CONNECTED"; break;
+		case 3: pev_state_str = "FCI_PEV_STATE_NEGOTIATEPROTOCOL"; break;
+		case 4: pev_state_str = "FCI_PEV_STATE_SESSIONSETUP"; break;
+		case 5: pev_state_str = "FCI_PEV_STATE_SERVICEDISCOVERY"; break;
+		case 6: pev_state_str = "FCI_PEV_STATE_PAYMENTSELECTION"; break;
+		case 7: pev_state_str = "FCI_PEV_STATE_CONTRACTAUTHENTICATION"; break;
+		case 8: pev_state_str = "FCI_PEV_STATE_CHARGEPARAMETERDISCOVERY"; break;
+		case 9: pev_state_str = "FCI_PEV_STATE_CONNECTORLOCK"; break;
+		case 10: pev_state_str = "FCI_PEV_STATE_CABLECHECK"; break;
+		case 11: pev_state_str = "FCI_PEV_STATE_PRECHARGE"; break;
+		case 12: pev_state_str = "FCI_PEV_STATE_CONTACTORSCLOSED"; break;
+		case 13: pev_state_str = "FCI_PEV_STATE_POWERDELIVERY"; break;
+		case 14: pev_state_str = "FCI_PEV_STATE_CURRENTDEMAND"; break;
+		case 15: pev_state_str = "FCI_PEV_STATE_WAITCURRENTDOWN"; break;
+		case 16: pev_state_str = "FCI_PEV_STATE_WELDINGDETECTION"; break;
+		case 17: pev_state_str = "FCI_PEV_STATE_SESSIONSTOP"; break;
+		case 18: pev_state_str = "FCI_PEV_STATE_ERROR"; break;
+		case 19: pev_state_str = "FCI_PEV_STATE_TIMEOUT"; break;
+		case 20: pev_state_str = "FCI_PEV_STATE_WAITFORCHARGERSHUTDOWN"; break;
+		case 21: pev_state_str = "FCI_PEV_STATE_WAITFORCONTACTORSOPEN"; break;
+		case 22: pev_state_str = "FCI_PEV_STATE_END"; break;
+	}
+	status.t7.set_text("Стан PLC модему: " + pev_state_str);
+});
 
 paned_regulator_create(NETVAR_LIMIT_TEMP_C, l, 40.0, 50.0, 1,
 		       'Обмеження температури батареї (C)');
@@ -756,8 +833,8 @@ paned_regulator_create(NETVAR_LIMIT_TEMP_C, l, 40.0, 50.0, 1,
 paned_regulator_create(NETVAR_MAX_KWT, l, 3.0, 60.0, 1,
 		       'Максимальна потужність заряду (kWt)');
 
-paned_checkbox_create(NETVAR_EMULATE_CHARGE, l,
-		      'Переведення авто в стан зарядки');
+/* paned_checkbox_create(NETVAR_EMULATE_CHARGE, l,
+		      'Переведення авто в стан зарядки'); */
 
 const pane = pane_create(l);
 pane.text.set_text("Додаткові функції");

@@ -32,10 +32,27 @@ Based on **esp32c6 super mini** board (at the moment of creation).
 
 ### What's the foccci configuration (CAN mapping)?
 
+All the configuration can be written to foccci via serial debug
+or openinverter web interface as well.
+
+To proceed, either clear avaliable CAN mapping:
+```sh
+# Serial Terminal command
+can c
+```
+
+Or ensure it's already correct (print CAN map into serial):
+```sh
+can p
+```
+
 - Message ID: 0x778 (Foccci transmits to ccsBOX)
 
 ```sh
 can t PortState 1912 63 -8 1.0 0
+can t opmode 1912 55 -8 1.0 0
+can t EvsePresentVoltage 1912 39 -16 2.0 0
+can t EvseCurrent 1912 23 -16 2.0 0
 ```
 
 - Message ID: 0x777 (Foccci receives from ccsBOX)
@@ -46,6 +63,11 @@ can r ChargeCurrent  1911 47 -16 0.5 0
 can r soc            1911 31 -8  1.0 0
 can r enable         1911 23 -8  1.0 0
 can r TargetVoltage  1911 15 -16 0.5 0
+```
+
+Save configuration via:
+```sh
+save
 ```
 
 ### May i charge RENAULT ZE car without ccsBOX hardware?
@@ -110,3 +132,18 @@ or openinverter web interface as well.
 > 11.11.2026
 
 - Adding `TargetVoltage` parameter to ccsBOX
+
+> 4.12.2026
+- Added more parameters
+- Preparing first release
+
+What has to be done:
+- **[DONE]** Refactor (better clang-tidy reports)
+- **[DONE]** Remove charge mode enable box (charge mode must be enabled by default).
+- **[DONE]** Do not start charging while ignition is ON. Do not react after that.
+- **[DONE]** Add debug info info the web interface.
+- **[DONE]** Add debounce to the charging current/voltage checks.
+- **[WIP]** Voltage current checks failing by some reason - must be found and eliminated.
+- **[DONE]** Add charge end reason.
+- **[DONE]** Add current FSM state to debug info.
+- ...

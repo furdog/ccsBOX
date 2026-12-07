@@ -14,6 +14,9 @@
  * What's the foccci configuration (CAN mapping)?
  * - Message ID: 0x778 (Foccci transmits to ccsBOX)
  * can t PortState 1912 63 -8 1.0 0
+ * can t opmode 1912 55 -8 1.0 0
+ * can t EvsePresentVoltage 1912 39 -16 2.0 0
+ * can t EvseCurrent 1912 23 -16 2.0 0
  *
  * - Message ID: 0x777 (Foccci receives from ccsBOX)
  * can r BatteryVoltage  1911 63 -16 0.5 0
@@ -51,14 +54,43 @@ enum fci_chgr_state {
 	FCI_CHGR_STATE_PORTERROR   = 7
 };
 
+enum fci_pev_state {
+	FCI_PEV_STATE_OFF,
+	FCI_PEV_STATE_CONNECTING,
+	FCI_PEV_STATE_CONNECTED,
+	FCI_PEV_STATE_NEGOTIATEPROTOCOL,
+	FCI_PEV_STATE_SESSIONSETUP,
+	FCI_PEV_STATE_SERVICEDISCOVERY,
+	FCI_PEV_STATE_PAYMENTSELECTION,
+	FCI_PEV_STATE_CONTRACTAUTHENTICATION,
+	FCI_PEV_STATE_CHARGEPARAMETERDISCOVERY,
+	FCI_PEV_STATE_CONNECTORLOCK,
+	FCI_PEV_STATE_CABLECHECK,
+	FCI_PEV_STATE_PRECHARGE,
+	FCI_PEV_STATE_CONTACTORSCLOSED,
+	FCI_PEV_STATE_POWERDELIVERY,
+	FCI_PEV_STATE_CURRENTDEMAND,
+	FCI_PEV_STATE_WAITCURRENTDOWN,
+	FCI_PEV_STATE_WELDINGDETECTION,
+	FCI_PEV_STATE_SESSIONSTOP,
+	FCI_PEV_STATE_ERROR,
+	FCI_PEV_STATE_TIMEOUT,
+	FCI_PEV_STATE_WAITFORCHARGERSHUTDOWN,
+	FCI_PEV_STATE_WAITFORCONTACTORSOPEN,
+	FCI_PEV_STATE_END
+};
+
 struct fci {
 	uint8_t chgr_state;
+	uint8_t pev_state;
 
 	float	batt_volt_V;
 	float	batt_currq_A;
 	float	batt_soc_pct;
 	uint8_t batt_flags;
 	float	batt_target_voltage_V;
+	float	evse_present_voltage;
+	float	evse_current;
 
 	bool	 send_allowed;
 	uint32_t send_interval_r1ms;
@@ -82,7 +114,19 @@ bool fci_put_input_frame(struct fci *self, struct generic_can_frame *frame)
 
 	if ((frame->id == (uint32_t)FCI_FOCCI_ID) &&
 	    (frame->len == (int8_t)FCI_FRAME_LEN)) {
+		const uint16_t evse_present_voltage_raw =
+		    ((uint16_t)frame->data[3] << 8U) | frame->data[4];
+		const uint16_t evse_current_raw =
+		    ((uint16_t)frame->data[1] << 8U) | frame->data[2];
+
+		self->pev_state	 = frame->data[6U]; /* NOLINT */
 		self->chgr_state = frame->data[7U]; /* NOLINT */
+
+		/* NOLINTBEGIN(readability-magic-numbers) */
+		self->evse_present_voltage =
+		    (float)evse_present_voltage_raw / 2.0F;
+		self->evse_current = (float)((int16_t)evse_current_raw) / 2.0F;
+		/* NOLINTEND(readability-magic-numbers) */
 	}
 
 	return success;

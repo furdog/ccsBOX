@@ -4,6 +4,8 @@
 #include <Ticker.h>
 #include <Update.h>
 #include <WiFi.h>
+#include <cstdint>
+#include <stdbool.h>
 #include <stdint.h>
 
 /** Include generated index HTML */
@@ -20,8 +22,9 @@ enum netmsg {
 	NETMSG_DUMP_STATE     = 4U,
 	NETMSG_CPU_RESET      = 5U,
 	NETMSG_LIMIT_TEMP_C   = 6U,
+	NETMSG_STATUS         = 7U,
 
-	NETMSG_COUNT = 7U
+	NETMSG_COUNT = 8U
 };
 
 static AsyncWebSocket ws_server("/ws");
@@ -52,9 +55,9 @@ void web_send_json(uint8_t client)
 	narr.add(NETMSG_MAX_KWT);
 	narr.add(ccsbox.settings.max_power_kwt);
 
-	narr = array.add<JsonArray>();
+	/*narr = array.add<JsonArray>();
 	narr.add(NETMSG_EMULATE_CHARGE);
-	narr.add(ccsbox.settings.emulate_charge);
+	narr.add(ccsbox.settings.emulate_charge);*/
 
 	narr = array.add<JsonArray>();
 	narr.add(NETMSG_LIMIT_TEMP_C);
@@ -65,6 +68,30 @@ void web_send_json(uint8_t client)
 
 	serializeJson(array, serialized);
 	ws_server.text(client, serialized.c_str());
+}
+
+void web_send_status()
+{
+	String serialized;
+
+	JsonDocument doc;
+	JsonArray    array = doc.to<JsonArray>();
+	JsonArray    msg;
+	JsonArray    data;
+
+	msg = array.add<JsonArray>();
+	msg.add(NETMSG_STATUS);
+	data = msg.add<JsonArray>();
+	data.add(ccsbox.stop_reason);
+	data.add(ccsbox.state);
+	data.add(kangoo_bms_get_voltage_V(&ccsbox.bmsmon));
+	data.add(kangoo_bms_get_current_A(&ccsbox.bmsmon));
+	data.add(ccsbox.foccci.evse_present_voltage);
+	data.add(ccsbox.foccci.evse_current);
+	data.add(ccsbox.foccci.pev_state);
+
+	serializeJson(array, serialized);
+	ws_server.textAll(serialized.c_str());
 }
 
 void web_recv_json(const char *payload)
@@ -265,6 +292,14 @@ void ccsbox_web_init_ap(const char *name)
  ***********************************************/
 void ccsbox_web_update(struct ccsbox *self, const uint32_t delta_time_r1ms)
 {
+	static uint32_t status_timer = 0;
+	status_timer += delta_time_r1ms;
+
+	if (status_timer >= 1000) {
+		status_timer = 0u;
+		web_send_status();
+	}
+
 	dns_server.processNextRequest();
 }
 
