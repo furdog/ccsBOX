@@ -7,6 +7,10 @@
 
 #define TWAI_BUS_1_TX GPIO_NUM_14
 #define TWAI_BUS_1_RX GPIO_NUM_15
+
+/** There must be a relay in CcsBOX multiplex CP line between vehicle or foccci
+ *  Neither line can be shared. */
+#define CP_SIGNAL_MUX GPIO_NUM_3
 #endif
 
 /******************************************************************************

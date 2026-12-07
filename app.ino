@@ -28,6 +28,9 @@ void background_tasks(void *pv_parameters)
 
 void setup()
 {
+	pinMode(CP_SIGNAL_MUX, OUTPUT);
+	digitalWrite(CP_SIGNAL_MUX, LOW);
+
 	Serial.begin(921600);
 	delay(5000);
 
@@ -79,4 +82,10 @@ void loop()
 	}
 
 	ccsbox_box_update(&ccsbox, dt_ms);
+
+	if (ccsbox.state == CCSBOX_STATE_CHARGE) {
+		digitalWrite(CP_SIGNAL_MUX, HIGH);
+	} else {
+		digitalWrite(CP_SIGNAL_MUX, LOW);
+	}
 }
